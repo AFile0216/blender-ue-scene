@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>氛围 CK · 同机位对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#141619;--sub:#acb4bd;--accent:#ffbd80;--edge:#36393e;--ink:#f3f1ec}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1536px;margin:auto;padding:28px clamp(16px,4vw,60px) 44px}
+header,nav,.flex,section,.caption{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,.caption{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:18px}
+.mini,small,td:not(:first-child),.caption{font:13px/1.55 Consolas,"Microsoft YaHei",monospace;font-variant-numeric:tabular-nums}
+.mini{color:var(--accent);font-weight:600;letter-spacing:2px;font-size:11px}
+h1{font-weight:620;font-size:clamp(21px,2.4vw,30px);line-height:1.3;margin:5px 0 0;overflow-wrap:anywhere}
+h2{font-size:16px;margin:24px 0 0}nav{margin:18px 0 12px}.buttons{display:flex;gap:4px;flex-wrap:wrap}
+button{background:transparent;color:var(--sub);border:1px solid transparent;border-radius:6px;font:inherit;padding:6px 12px;cursor:pointer}
+button:hover{background:#292d31;color:white}
+button[aria-pressed=true]{color:var(--ink);background:#32353a;border-color:#595f66}
+#pairs button[aria-pressed=true]{color:#1d1711;background:var(--accent);border-color:var(--accent);font-weight:600}
+small,.sub,.caption,th{color:var(--sub)}b{color:var(--ink)}.check{display:flex;align-items:center;gap:5px}
+input{accent-color:var(--accent);cursor:pointer}
+#stage{position:relative;isolation:isolate;background:#08090a;overflow:hidden;margin:auto;max-width:100%}
+#stage img{width:100%;display:block}#top,#mask{position:absolute;inset:0}
+#stage.side{display:flex;align-items:center;gap:3px}#stage.side img{position:static;width:calc(50% - 1.5px)}
+#stage:not(.side){width:min(100%,var(--fit))}#rule{position:absolute;inset:0 auto 0 50%;width:2px;background:#fff;box-shadow:0 0 5px #1119;pointer-events:none}
+#stage[draggable=false]{cursor:ew-resize;touch-action:pan-y;user-select:none}
+#bounds{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 300vmax #0005;pointer-events:none}
+[hidden]{display:none!important}#slide{flex:1;min-width:95px}#percent{min-width:50px}
+.caption{margin:10px 0 0;overflow-wrap:anywhere}.caption span{max-width:100%}
+#control{margin:14px 0;gap:16px}#notice{padding:10px 14px;border-left:3px solid var(--accent);background:#242528;font-size:13px}
+#notes{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--sub);margin:10px 0}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{text-align:right;font-weight:400;padding:11px 10px;border-bottom:1px solid var(--edge)}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td button{padding:3px 8px;color:var(--ink)}
+.swatch{display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:8px;border-radius:4px;border:1px solid #fff3}
+#legend{font-size:12px;line-height:1.8;margin-top:16px}
+@media(max-width:650px){main{padding-top:16px}button{font-size:13px;padding:5px 8px}#control{gap:6px}.caption{font-size:11px}th,td{padding:8px}header{gap:6px}#stage:not(.side){width:100%}}
+@media(max-width:650px){
+#titles{display:none}#samples tr{display:block;border-bottom:1px solid var(--edge);padding:7px 0}
+#samples td{display:flex;align-items:center;gap:6px;border:0;padding:4px 1px}
+#samples td:first-child{white-space:normal;text-align:left}
+#samples td:not(:first-child)::before{content:attr(data-label);margin-right:auto;color:var(--sub);font-size:12px}
+}
+</style>
+<main>
+<header><div><div class="mini">COLOR KEY &nbsp;/&nbsp; LIGHTING REVIEW</div><h1 id="title"></h1></div><small id="size"></small></header>
+<nav><div class="buttons" id="pairs"></div><div class="buttons" id="modes"></div></nav>
+<div id="stage"><img id="base" draggable="false" alt="右侧版本"><img id="top" draggable="false" alt="左侧版本"><img id="mask" hidden alt="白色为允许变化范围"><div id="rule"></div><div id="bounds" hidden></div></div>
+<div class="caption"><span id="left"></span><span id="right"></span></div>
+<section id="control"><label for="slide" id="rangeLabel">分界</label><input id="slide" type="range" min="0" max="100" value="50"><small id="percent">50%</small><label class="check"><input type="checkbox" id="mono">灰度检查</label></section>
+<div id="notice"></div><div id="notes"></div>
+<h2>区域明暗与颜色</h2>
+<div class="scroll"><table><thead id="titles"></thead><tbody id="samples"></tbody></table></div>
+<div id="anchors" hidden><h2>锚点偏移</h2><div class="scroll"><table><thead><tr><th>锚点</th><th>水平 Δx</th><th>垂直 Δy</th><th>距离 px</th></tr></thead><tbody id="points"></tbody></table></div></div>
+<div id="legend" class="sub"></div>
+</main>
+<script>
+const data=/*CK_DATA*/, r=data.report, n=r.notes, labels=['参考','A 还原','B 增强'];
+const $=id=>document.getElementById(id);
+let which=0,mode='分屏',roi=0;
+const [W,H]=r.size;
+$('title').textContent=n.title||'氛围 CK · 同机位对照';
+document.title=$('title').textContent;
+$('size').textContent=W+' × '+H+'   /   sRGB   /   '+r.files.length+' 帧';
+$('stage').style.setProperty('--fit',(69*W/H)+'vh');
+$('notes').textContent=[n.locked?'锁定　'+n.locked:'',n.changes?'调整　'+n.changes:''].filter(Boolean).join('\n');
+$('legend').textContent='色块为区域平均 sRGB。亮度列为线性化后相对亮度的 P10 / P50 / P90（0–100）。变化按每像素最大 RGB 通道差 > '+r.tolerance+' / 255 统计。差异图仅用于定位。锚点由制作者标记，右、下为正方向。数值不能替代实际画面和工程验收。';
+function button(root,name,active,fn){
+  const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active));b.onclick=fn;root.append(b)
+}
+function cell(row,v,kind='td'){
+  const td=document.createElement(kind);td.textContent=v;row.append(td);return td
+}
+function tools(){
+  $('pairs').replaceChildren();$('modes').replaceChildren();
+  r.pairs.forEach((p,i)=>button($('pairs'),labels[p.left]+'  ↔  '+labels[p.right],i===which,()=>{which=i;mode='分屏';$('slide').value=50;draw()}));
+  let modes=['分屏','叠加','并排','差异'];
+  if(which===1&&data.mask)modes.push('允许区');
+  modes.forEach(m=>button($('modes'),m,m===mode,()=>{mode=m;$('slide').value=50;tools();view()}))
+}
+function view(){
+  const stage=$('stage'),top=$('top'),val=+$('slide').value;
+  const split=mode==='分屏',blend=mode==='叠加',side=mode==='并排',mask=mode==='允许区';
+  stage.classList.toggle('side',side);
+  if(split||blend)stage.setAttribute('draggable','false');else stage.removeAttribute('draggable');
+  stage.style.filter=$('mono').checked?'grayscale(1)':'none';
+  top.style.order=side?'-1':'0';top.style.clipPath=split?'inset(0 '+(100-val)+'% 0 0)':'none';
+  top.style.opacity=blend?val/100:1;top.style.mixBlendMode=mode==='差异'?'difference':'normal';
+  $('mask').hidden=!mask;$('rule').hidden=!split;$('rule').style.left=val+'%';
+  for(let id of ['slide','rangeLabel','percent'])$(id).hidden=!(split||blend);
+  $('rangeLabel').textContent=split?'分界':labels[which]+' 透明叠加权重';$('percent').textContent=val+'%';
+  const [x,y,w,h]=r.pairs[which].regions[roi].box;
+  $('bounds').hidden=roi===0||side||mask;
+  Object.assign($('bounds').style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'});
+}
+function table(){
+  let p=r.pairs[which],titles=$('titles'),body=$('samples');titles.replaceChildren();body.replaceChildren();
+  let head=titles.insertRow();['区域',labels[p.left]+' · 亮度',labels[p.right]+' · 亮度','变化占比','通道差 P95 / 最大'].forEach(t=>cell(head,t,'th'));
+  p.regions.forEach((z,i)=>{
+    let tr=body.insertRow();button(cell(tr,''),z.name||'全画面',i===roi,()=>{roi=i;if(mode==='并排'||mode==='允许区'){mode='分屏';tools()}table();view()});
+    z.samples.forEach(s=>{
+      let el=cell(tr,s.Y10_50_90.map(c=>(c*100).toFixed(1)).join(' / '));
+      let sw=document.createElement('span');sw.className='swatch';sw.title=sw.style.backgroundColor='rgb('+s.meanRGB.join(',')+')';el.prepend(sw)
+    });
+    cell(tr,(100*z.delta.changed/z.delta.pixels).toFixed(3)+'%');cell(tr,z.delta.p95+' / '+z.delta.max);
+    Array.from(tr.cells).forEach((td,j)=>td.dataset.label=head.cells[j].textContent);
+  });
+  $('anchors').hidden=!p.anchors.length;$('points').replaceChildren();
+  p.anchors.forEach(a=>{let tr=$('points').insertRow();cell(tr,a.name);[a.dx,a.dy,a.px].forEach(v=>cell(tr,v.toFixed(2)))});
+}
+function draw(){
+  const p=r.pairs[which];
+  $('top').src=data.frames[p.left];$('base').src=data.frames[p.right];if(data.mask)$('mask').src=data.mask;
+  $('left').textContent=labels[p.left]+'　'+r.files[p.left];$('right').textContent=labels[p.right]+'　'+r.files[p.right];
+  const v=p.protected;
+  $('notice').textContent=which===0?'参考与还原版　检查轮廓、明暗分组与焦点。拖动画面或滑块可比较两帧。':
+    v?'保护区超阈值 '+v.changed.toLocaleString()+' / '+v.pixels.toLocaleString()+' 像素，最大通道差 '+v.max+'。允许区内超阈值 '+p.allowed.changed.toLocaleString()+' 像素。白色为允许区，黑色为保护区。'+(v.changed?'请复核变化最大处 ('+v.peakXY.join(', ')+')。':'仍需检查对象与属性。'):'未提供遮罩，保护区未验证。';
+  tools();table();view()
+}
+function move(e){
+  if(mode!=='分屏'&&mode!=='叠加')return;
+  const rect=$('stage').getBoundingClientRect();$('slide').value=100*(e.clientX-rect.left)/rect.width;view()
+}
+$('stage').onpointerdown=e=>{$('stage').setPointerCapture(e.pointerId);move(e)};
+$('stage').onpointermove=e=>{if($('stage').hasPointerCapture(e.pointerId))move(e)};
+$('slide').oninput=view;$('mono').onchange=view;draw();
+</script>
+</html>

@@ -25,6 +25,8 @@ input{accent-color:var(--accent);cursor:pointer}
 #stage{position:relative;isolation:isolate;background:#08090a;overflow:hidden;margin:auto;max-width:100%}
 #stage img{width:100%;display:block}#top,#mask{position:absolute;inset:0}
 #stage.side{display:flex;align-items:center;gap:3px}#stage.side img{position:static;width:calc(50% - 1.5px)}
+#stage.thumb{justify-content:center;gap:12px;background:transparent;padding:10px 0}
+#stage.thumb img{width:min(160px,calc(50% - 6px),var(--native))}
 #stage:not(.side){width:min(100%,var(--fit))}#rule{position:absolute;inset:0 auto 0 50%;width:2px;background:#fff;box-shadow:0 0 5px #1119;pointer-events:none}
 #stage[draggable=false]{cursor:ew-resize;touch-action:pan-y;user-select:none}
 #bounds{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 300vmax #0005;pointer-events:none}
@@ -32,6 +34,9 @@ input{accent-color:var(--accent);cursor:pointer}
 .caption{margin:10px 0 0;overflow-wrap:anywhere}.caption span{max-width:100%}
 #control{margin:14px 0;gap:16px}#notice{padding:10px 14px;border-left:3px solid var(--accent);background:#242528;font-size:13px}
 #notes{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--sub);margin:10px 0}
+#checks article{padding:12px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+#checks button{color:var(--accent);border-color:var(--edge);padding:3px 8px;margin-right:8px;max-width:100%}
+#checks p{margin:4px 0 0;white-space:pre-wrap}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
 th,td{text-align:right;font-weight:400;padding:11px 10px;border-bottom:1px solid var(--edge)}
 td:first-child,th:first-child{text-align:left;padding-left:0}
@@ -40,6 +45,7 @@ td button{padding:3px 8px;color:var(--ink)}
 #legend{font-size:12px;line-height:1.8;margin-top:16px}
 @media(max-width:650px){main{padding-top:16px}button{font-size:13px;padding:5px 8px}#control{gap:6px}.caption{font-size:11px}th,td{padding:8px}header{gap:6px}#stage:not(.side){width:100%}}
 @media(max-width:650px){
+#checks small{display:block;margin-top:5px}
 #titles{display:none}#samples tr{display:block;border-bottom:1px solid var(--edge);padding:7px 0}
 #samples td{display:flex;align-items:center;gap:6px;border:0;padding:4px 1px}
 #samples td:first-child{white-space:normal;text-align:left}
@@ -52,7 +58,8 @@ td button{padding:3px 8px;color:var(--ink)}
 <div id="stage"><img id="base" draggable="false" alt="右侧版本"><img id="top" draggable="false" alt="左侧版本"><img id="mask" hidden alt="白色为允许变化范围"><div id="rule"></div><div id="bounds" hidden></div></div>
 <div class="caption"><span id="left"></span><span id="right"></span></div>
 <section id="control"><label for="slide" id="rangeLabel">分界</label><input id="slide" type="range" min="0" max="100" value="50"><small id="percent">50%</small><label class="check"><input type="checkbox" id="mono">灰度检查</label></section>
-<div id="notice"></div><div id="notes"></div>
+<div id="notice"><span id="summary"></span><span id="hint"></span></div><div id="notes"></div>
+<div id="checks" hidden><h2>返修记录 · 人工标注</h2><div id="findings"></div></div>
 <h2>区域明暗与颜色</h2>
 <div class="scroll"><table><thead id="titles"></thead><tbody id="samples"></tbody></table></div>
 <div id="anchors" hidden><h2>锚点偏移</h2><div class="scroll"><table><thead><tr><th>锚点</th><th>水平 Δx</th><th>垂直 Δy</th><th>距离 px</th></tr></thead><tbody id="points"></tbody></table></div></div>
@@ -67,6 +74,7 @@ $('title').textContent=n.title||'氛围 CK · 同机位对照';
 document.title=$('title').textContent;
 $('size').textContent=W+' × '+H+'   /   sRGB   /   '+r.files.length+' 帧';
 $('stage').style.setProperty('--fit',(69*W/H)+'vh');
+$('stage').style.setProperty('--native',W+'px');
 $('notes').textContent=[n.locked?'锁定　'+n.locked:'',n.changes?'调整　'+n.changes:''].filter(Boolean).join('\n');
 $('legend').textContent='色块为区域平均 sRGB。亮度列为线性化后相对亮度的 P10 / P50 / P90（0–100）。变化按每像素最大 RGB 通道差 > '+r.tolerance+' / 255 统计。差异图仅用于定位。锚点由制作者标记，右、下为正方向。数值不能替代实际画面和工程验收。';
 function button(root,name,active,fn){
@@ -77,17 +85,23 @@ function cell(row,v,kind='td'){
 }
 function tools(){
   $('pairs').replaceChildren();$('modes').replaceChildren();
-  r.pairs.forEach((p,i)=>button($('pairs'),labels[p.left]+'  ↔  '+labels[p.right],i===which,()=>{which=i;mode='分屏';$('slide').value=50;draw()}));
-  let modes=['分屏','叠加','并排','差异'];
+  r.pairs.forEach((p,i)=>button($('pairs'),labels[p.left]+'  ↔  '+labels[p.right],i===which,()=>{which=i;roi=0;mode='分屏';$('slide').value=50;draw()}));
+  let modes=['分屏','叠加','并排','灰度小图','差异'];
   if(which===1&&data.mask)modes.push('允许区');
   modes.forEach(m=>button($('modes'),m,m===mode,()=>{mode=m;$('slide').value=50;tools();view()}))
 }
 function view(){
   const stage=$('stage'),top=$('top'),val=+$('slide').value;
-  const split=mode==='分屏',blend=mode==='叠加',side=mode==='并排',mask=mode==='允许区';
+  const thumb=mode==='灰度小图',split=mode==='分屏',blend=mode==='叠加',side=mode==='并排'||thumb,mask=mode==='允许区';
   stage.classList.toggle('side',side);
+  stage.classList.toggle('thumb',thumb);
   if(split||blend)stage.setAttribute('draggable','false');else stage.removeAttribute('draggable');
-  stage.style.filter=$('mono').checked?'grayscale(1)':'none';
+  $('mono').parentElement.hidden=thumb;
+  stage.style.filter=thumb||$('mono').checked?'grayscale(1)':'none';
+  $('hint').textContent=thumb?'灰度小图仅用于比较剪影、明暗和焦点。下方数据来自原图。':
+    split||blend?'拖动画面或滑块可比较两帧。':
+    mask?'白色为允许区，黑色为保护区。':
+    side?'左右并排查看两帧的构图与色光。':'差异图显示逐通道绝对差，亮处变化较大。';
   top.style.order=side?'-1':'0';top.style.clipPath=split?'inset(0 '+(100-val)+'% 0 0)':'none';
   top.style.opacity=blend?val/100:1;top.style.mixBlendMode=mode==='差异'?'difference':'normal';
   $('mask').hidden=!mask;$('rule').hidden=!split;$('rule').style.left=val+'%';
@@ -101,7 +115,7 @@ function table(){
   let p=r.pairs[which],titles=$('titles'),body=$('samples');titles.replaceChildren();body.replaceChildren();
   let head=titles.insertRow();['区域',labels[p.left]+' · 亮度',labels[p.right]+' · 亮度','变化占比','通道差 P95 / 最大'].forEach(t=>cell(head,t,'th'));
   p.regions.forEach((z,i)=>{
-    let tr=body.insertRow();button(cell(tr,''),z.name||'全画面',i===roi,()=>{roi=i;if(mode==='并排'||mode==='允许区'){mode='分屏';tools()}table();view()});
+    let tr=body.insertRow();button(cell(tr,''),z.name||'全画面',i===roi,()=>{roi=i;if(['并排','灰度小图','允许区'].includes(mode)){mode='分屏';tools()}table();view()});
     z.samples.forEach(s=>{
       let el=cell(tr,s.Y10_50_90.map(c=>(c*100).toFixed(1)).join(' / '));
       let sw=document.createElement('span');sw.className='swatch';sw.title=sw.style.backgroundColor='rgb('+s.meanRGB.join(',')+')';el.prepend(sw)
@@ -112,14 +126,37 @@ function table(){
   $('anchors').hidden=!p.anchors.length;$('points').replaceChildren();
   p.anchors.forEach(a=>{let tr=$('points').insertRow();cell(tr,a.name);[a.dx,a.dy,a.px].forEach(v=>cell(tr,v.toFixed(2)))});
 }
+function showChecks(pair){
+  const root=$('findings'),frame=pair.right===1?'A':'B';
+  root.replaceChildren();
+  for(const check of n.checks||[]){
+    if(check.frame!==frame)continue;
+    const index=check.region?pair.regions.findIndex(z=>z.name===check.region):0;
+    const row=document.createElement('article'),jump=document.createElement('button');
+    jump.textContent='定位 '+frame+' · '+(check.region||'全画面');
+    jump.onclick=()=>{
+      roi=index;mode='分屏';$('slide').value=0;
+      tools();table();view();$('stage').scrollIntoView({block:'center'})
+    };
+    const coords=document.createElement('small');
+    coords.textContent='左、上、宽、高　['+pair.regions[index].box.join(', ')+']';
+    row.append(jump,coords);
+    for(const [label,value] of [['现象',check.issue],['排查',check.test],['复测',check.result||'未记录']]){
+      if(!value)continue;
+      const line=document.createElement('p');line.textContent=label+'　'+value;row.append(line)
+    }
+    root.append(row)
+  }
+  $('checks').hidden=!root.childElementCount
+}
 function draw(){
   const p=r.pairs[which];
   $('top').src=data.frames[p.left];$('base').src=data.frames[p.right];if(data.mask)$('mask').src=data.mask;
   $('left').textContent=labels[p.left]+'　'+r.files[p.left];$('right').textContent=labels[p.right]+'　'+r.files[p.right];
   const v=p.protected;
-  $('notice').textContent=which===0?'参考与还原版　检查轮廓、明暗分组与焦点。拖动画面或滑块可比较两帧。':
-    v?'保护区超阈值 '+v.changed.toLocaleString()+' / '+v.pixels.toLocaleString()+' 像素，最大通道差 '+v.max+'。允许区内超阈值 '+p.allowed.changed.toLocaleString()+' 像素。白色为允许区，黑色为保护区。'+(v.changed?'请复核变化最大处 ('+v.peakXY.join(', ')+')。':'仍需检查对象与属性。'):'未提供遮罩，保护区未验证。';
-  tools();table();view()
+  $('summary').textContent=which===0?'参考与还原版　':
+    v?'保护区超阈值 '+v.changed.toLocaleString()+' / '+v.pixels.toLocaleString()+' 像素，最大通道差 '+v.max+'。允许区内超阈值 '+p.allowed.changed.toLocaleString()+' 像素。'+(v.changed?'请复核变化最大处 ('+v.peakXY.join(', ')+')。':'仍需检查对象与属性。'):'未提供遮罩，保护区未验证。';
+  showChecks(p);tools();table();view()
 }
 function move(e){
   if(mode!=='分屏'&&mode!=='叠加')return;

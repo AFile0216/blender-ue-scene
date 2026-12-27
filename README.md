@@ -23,10 +23,17 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 | 目标 | 示例请求 |
 | --- | --- |
 | [Blender 独立制作](references/blender-only.md) | 只用 Blender，按参考搭建街角。保留可编辑的倒角和材质节点，交付 .blend 与 Cycles 成图。 |
+| [主资产细化与多视角验真](references/scene-craft.md) | 保留入口构图，精修可走近的木桥。检查桥底承重、扶手接缝和雨后木纹，从桥上回望复测。 |
 | [材质与用户素材](references/substance-materials.md) | 使用我提供的钢板模型和标识蒙版，用 SD 导出底材，在 SP 中把标识放入独立图层，再交付贴图与 .spp。 |
 | [色彩气氛稿与布光](references/lighting-ck.md) | 保持机位、几何和主体颜色，另存一个雨后黄昏方案，只调整天空、路面反射和窗光。 |
-| [同机位对照](references/ck-compare.md) | 对比参考图和两版实渲，标出亮度差异，并检查蒙版外的变化。 |
+| [同机位对照](references/ck-compare.md) | 对比参考与实渲的灰度缩略图，定位偏差，记录排查方法和复测结果。 |
 | [UE 场景交付](references/scene-delivery-naming.md) | 将已确认的模型导入指定 UE 工程，检查比例、法线、材质槽与源文件对应关系。 |
+
+## 怎样检查还原质量
+
+先用白模锁定主构图，选一个代表件，依次检查轮廓、主体分件、次级构件、使用痕迹和微表面。按观看距离与参考风格取舍。交付前从容易穿帮的视角检查结构，再回到主镜头看成片。返修时固定可比条件，逐层排查，复测问题区域和已确认部分。
+
+这套做法借鉴了 [MengTo 的场景复测方法](https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/game-development/aaa-realism-persistence/SKILL.md)、[材质与灯光分项检查](https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/3d/3d-wood-lighting-scorecard/SKILL.md)及[小梦梦的三维制作协议 v5.0](https://x.com/Dav338876/status/2132311894765764736)。使用本 Skill 无需安装这些资料或联网读取它们。
 
 ## 可选的 Fab 个人库
 

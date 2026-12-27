@@ -45,7 +45,7 @@ def read_frame(path, size=None, mask=False):
 
 def read_notes(file, w, h, count):
     note = json.loads(file.read_text(encoding="utf-8-sig")) if file else {}
-    if not isinstance(note, dict) or set(note) - {"regions", "anchors", "locked", "changes", "title"}:
+    if not isinstance(note, dict) or set(note) - {"regions", "anchors", "locked", "changes", "title", "checks"}:
         raise ValueError("Invalid notes keys, see ck-compare.md")
     for k in ("title", "locked", "changes"):
         if not isinstance(note.get(k, ""), str):
@@ -67,6 +67,19 @@ def read_notes(file, w, h, count):
                     not all(type(i) in (int, float) for i in point) or
                     not (0 <= point[0] < w and 0 <= point[1] < h)):
                 raise ValueError(f"{name}: invalid anchor")
+    checks = note.get("checks", [])
+    if not isinstance(checks, list):
+        raise ValueError("checks must be an array")
+    frames = ("A", "B") if count == 3 else ("A",)
+    for index, check in enumerate(checks):
+        if not isinstance(check, dict) or set(check) - {"frame", "region", "issue", "test", "result"}:
+            raise ValueError(f"checks[{index}]: invalid review fields")
+        if check.get("frame") not in frames or "issue" not in check:
+            raise ValueError(f"checks[{index}]: give a supplied frame ({' or '.join(frames)}) and issue")
+        if not all(isinstance(value, str) and value.strip() for value in check.values()):
+            raise ValueError(f"checks[{index}]: expected nonempty text")
+        if "region" in check and check["region"] not in note.get("regions", {}):
+            raise ValueError(f"checks[{index}]: unknown region")
     return note
 
 

@@ -41,8 +41,6 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 
 先用白模锁定主构图，选一个代表件，依次检查轮廓、主体分件、次级构件、使用痕迹和微表面。按观看距离与参考风格取舍。交付前从容易穿帮的视角检查结构，再回到主镜头看成片。返修时固定可比条件，逐层排查，复测问题区域和已确认部分。
 
-这套做法借鉴了 [MengTo 的场景复测方法](https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/game-development/aaa-realism-persistence/SKILL.md)、[材质与灯光分项检查](https://github.com/MengTo/Skills/blob/e822e1e038c94172ed35ecf986c81249795bb7a8/agent-skills/3d/3d-wood-lighting-scorecard/SKILL.md)及[小梦梦的三维制作协议 v5.0](https://x.com/Dav338876/status/2132311894765764736)。使用本 Skill 无需安装这些资料或联网读取它们。
-
 ## 可选的 Fab 个人库
 
 安装 Skill 不需要 Epic 账号。UE 制作需要选材时，若未指定来源，助手会先询问本次是否使用 Fab。默认关闭，不会自动连接、登录或下载。可以在请求中直接选择。

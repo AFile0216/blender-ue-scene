@@ -1,7 +1,7 @@
 interface:
   display_name: "Blender 场景与材质 · SD / SP / UE"
-  short_description: "优先使用用户提供的素材，可选 SD 与 SP 制作贴图，支持 Blender 出图、氛围 CK 和 UE 场景"
-  default_prompt: "用 $blender-ue-scene 优先使用我提供的素材，保留锁定部分，按需用 SD、SP 补齐贴图并验证交付物。仅在要求 UE 关卡或引擎实渲时进入 UE。"
+  short_description: "支持 Blender 出图、SD 与 SP 贴图、氛围 CK 和 UE 场景，Fab 个人库可选"
+  default_prompt: "用 $blender-ue-scene 优先使用我提供的素材，保留锁定部分，按需用 SD、SP 补齐贴图。UE 需要选材时先让我选择是否使用 Fab。仅用 Blender 时不进入 UE。"
 
 policy:
   allow_implicit_invocation: true

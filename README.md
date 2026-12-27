@@ -28,12 +28,25 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 | [同机位对照](references/ck-compare.md) | 对比参考图和两版实渲，标出亮度差异，并检查蒙版外的变化。 |
 | [UE 场景交付](references/scene-delivery-naming.md) | 将已确认的模型导入指定 UE 工程，检查比例、法线、材质槽与源文件对应关系。 |
 
+## 可选的 Fab 个人库
+
+安装 Skill 不需要 Epic 账号。UE 制作需要选材时，若未指定来源，助手会先询问本次是否使用 Fab。默认关闭，不会自动连接、登录或下载。可以在请求中直接选择。
+
+| 选择 | 示例请求 |
+| --- | --- |
+| 不用 Fab | 只用我提供的模型和工程内素材搭建街角，不用 Fab。 |
+| 只查候选 | 从我的 Fab 个人库找三种适合近景的岩石，只给我候选，不下载。 |
+| 允许导入 | 从我的 Fab 个人库选一块已拥有的岩石，允许下载 High 版到当前指定的 UE 工程，做一次近景验证。 |
+
+选择使用时，请在自己的 Unreal 编辑器中确认当前 Epic 账号属于本人。若未登录，可以自行登录、让助手打开 Epic 官方登录页，或跳过。密码和验证码只在官方页面输入。仓库不提供账号或授权素材，选择不会沿用到其他任务。详见 [Fab 使用与验收说明](references/fab-library.md)。
+
 ## 工具和依赖
 
 按任务选择所需工具。仓库提供[工作流指令](SKILL.md)、脚本与离线审阅模板。使用者需自行准备相应软件、项目授权和素材。
 
 | 脚本 | 用途 | 运行条件 |
 | --- | --- | --- |
+| [fab_search.py](scripts/fab_search.py) | 只读检索当前使用者的 Fab 个人库，需明确传入 `--use-fab` | Python 3、本机运行中的 Unreal MCP、Fab 工具集及本人的登录会话 |
 | [sd_render.py](scripts/sd_render.py) | 从已发布的 `.sbsar` 按图、预设与参数导出贴图 | Python 3.11+ 和 Designer 的 `sbsrender` |
 | [sp_texture.py](scripts/sp_texture.py) | 新建单材质集、非 UDIM 的 Painter 工程，烘焙网格贴图并分层导出 | Python 3.11+、带 UV 的网格和专用的空闲 Painter 本机会话 |
 | [blender_pbr.py](scripts/blender_pbr.py) | 读取贴图清单，组装可编辑材质并打包到新的 `.blend` | Blender 后台进程及其内置 Python，法线使用 OpenGL 约定 |

@@ -45,9 +45,10 @@ def read_frame(path, size=None, mask=False):
 
 def read_notes(file, w, h, count):
     note = json.loads(file.read_text(encoding="utf-8-sig")) if file else {}
-    if not isinstance(note, dict) or set(note) - {"regions", "anchors", "locked", "changes", "title", "checks"}:
+    text_fields = ("title", "intent", "locked", "changes")
+    if not isinstance(note, dict) or set(note) - {"regions", "anchors", "checks", *text_fields}:
         raise ValueError("Invalid notes keys, see ck-compare.md")
-    for k in ("title", "locked", "changes"):
+    for k in text_fields:
         if not isinstance(note.get(k, ""), str):
             raise ValueError(k + " must be text")
     for k in ("regions", "anchors"):
@@ -118,6 +119,23 @@ def data_url(blob):
     return "data:image/" + mime + ";base64," + base64.b64encode(blob).decode("ascii")
 
 
+def light_views(entries, size, has_variant):
+    """Validate explicitly supplied diagnostic captures outside the measured pairs."""
+    views, urls, seen = [], [], set()
+    for frame, label, file in entries:
+        label = label.strip()
+        if frame not in ("A", "B") or (frame == "B" and not has_variant):
+            raise ValueError("--light-view needs frame A, or B with --variant")
+        if not label or (frame, label) in seen:
+            raise ValueError("Give each light view a distinct nonempty label per frame")
+        seen.add((frame, label))
+        path = Path(file)
+        _, blob = read_frame(path, size)
+        views.append(dict(frame=frame, label=label, file=path.name))
+        urls.append(data_url(blob))
+    return views, urls
+
+
 def build(args):
     if args.mask and not args.variant:
         raise ValueError("--mask requires --variant")
@@ -139,6 +157,11 @@ def build(args):
     regions = [(None, [0, 0, w, h]), *notes.get("regions", {}).items()]
     report = dict(size=[w, h], tolerance=args.tolerance, files=[p.name for p in paths],
                   mask=args.mask.name if args.mask else None, notes=notes, pairs=[])
+    if args.baseline:
+        report["baseline"] = True
+    views, diagnostics = light_views(args.light_view, (w, h), bool(args.variant))
+    if views:
+        report["lightViews"] = views
     samples = [[sample(f[y:y+rh, x:x+rw]) for f in frames] for _, (x, y, rw, rh) in regions]
     for i in range(len(frames) - 1):
         d = difference(frames[i], frames[i+1])
@@ -159,7 +182,7 @@ def build(args):
                 pair["protected"]["peakXY"] = [int(peak % w), int(peak // w)]
         report["pairs"].append(pair)
     summary = json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
-    payload = json.dumps(dict(report=report, frames=urls, mask=mask_url), ensure_ascii=False,
+    payload = json.dumps(dict(report=report, frames=urls, mask=mask_url, diagnostics=diagnostics), ensure_ascii=False,
                          allow_nan=False).replace("<", r"\u003c")
     template = TEMPLATE.read_text(encoding="utf-8")
     if template.count("/*CK_DATA*/") != 1:
@@ -179,6 +202,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("reference", type=Path)
     p.add_argument("match", type=Path)
+    p.add_argument("--baseline", action="store_true",
+                   help="Label the first frame as an earlier render instead of a reference")
+    p.add_argument("--light-view", nargs=3, action="append", default=[], metavar=("FRAME", "LABEL", "FILE"),
+                   help="Attach a same-camera diagnostic image to A or B. Repeat for other views.")
     p.add_argument("--variant", type=Path)
     p.add_argument("--mask", type=Path)
     p.add_argument("--notes", type=Path)

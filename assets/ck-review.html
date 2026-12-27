@@ -34,6 +34,16 @@ input{accent-color:var(--accent);cursor:pointer}
 .caption{margin:10px 0 0;overflow-wrap:anywhere}.caption span{max-width:100%}
 #control{margin:14px 0;gap:16px}#notice{padding:10px 14px;border-left:3px solid var(--accent);background:#242528;font-size:13px}
 #notes{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--sub);margin:10px 0}
+#lightReview{border-block:1px solid var(--edge);padding:14px 0;margin:16px 0;overflow-wrap:anywhere}
+#lightReview summary{cursor:pointer;font-size:16px;font-weight:600}
+#lightViews{margin:12px 0}
+#lightViews button{max-width:100%;overflow-wrap:anywhere}
+#lightCompare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#lightCompare figure{margin:0}
+#lightCompare img{display:block;width:100%;margin-bottom:5px}
+#lightCompare figcaption{font-size:13px}
+#lightReview small{display:block;margin-top:8px}
+@media(max-width:650px){#lightCompare{grid-template-columns:minmax(0,1fr)}}
 #checks article{padding:12px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
 #checks button{color:var(--accent);border-color:var(--edge);padding:3px 8px;margin-right:8px;max-width:100%}
 #checks p{margin:4px 0 0;white-space:pre-wrap}
@@ -59,6 +69,15 @@ td button{padding:3px 8px;color:var(--ink)}
 <div class="caption"><span id="left"></span><span id="right"></span></div>
 <section id="control"><label for="slide" id="rangeLabel">分界</label><input id="slide" type="range" min="0" max="100" value="50"><small id="percent">50%</small><label class="check"><input type="checkbox" id="mono">灰度检查</label></section>
 <div id="notice"><span id="summary"></span><span id="hint"></span></div><div id="notes"></div>
+<details id="lightReview" hidden open>
+  <summary id="lightTitle"></summary>
+  <div class="buttons" id="lightViews" role="group" aria-label="选择灯光诊断图"></div>
+  <div id="lightCompare">
+    <figure><img id="lightPass" alt="选中的灯光诊断图"><figcaption id="passName"></figcaption></figure>
+    <figure><img id="lightFinal" alt="对应版本的成片"><figcaption id="finalName"></figcaption></figure>
+  </div>
+  <small>诊断图由制作者提供，仅供目视排查。亮度、差异和保护区统计只使用上方对照的两张原图。</small>
+</details>
 <div id="checks" hidden><h2>返修记录 · 人工标注</h2><div id="findings"></div></div>
 <h2>区域明暗与颜色</h2>
 <div class="scroll"><table><thead id="titles"></thead><tbody id="samples"></tbody></table></div>
@@ -66,7 +85,8 @@ td button{padding:3px 8px;color:var(--ink)}
 <div id="legend" class="sub"></div>
 </main>
 <script>
-const data=/*CK_DATA*/, r=data.report, n=r.notes, labels=['参考','A 还原','B 增强'];
+const data=/*CK_DATA*/, r=data.report, n=r.notes;
+const labels=r.baseline?['旧版','A 修订','B 增强']:['参考','A 还原','B 增强'];
 const $=id=>document.getElementById(id);
 let which=0,mode='分屏',roi=0;
 const [W,H]=r.size;
@@ -75,7 +95,7 @@ document.title=$('title').textContent;
 $('size').textContent=W+' × '+H+'   /   sRGB   /   '+r.files.length+' 帧';
 $('stage').style.setProperty('--fit',(69*W/H)+'vh');
 $('stage').style.setProperty('--native',W+'px');
-$('notes').textContent=[n.locked?'锁定　'+n.locked:'',n.changes?'调整　'+n.changes:''].filter(Boolean).join('\n');
+$('notes').textContent=[n.intent?'灯光意图　'+n.intent:'',n.locked?'锁定　'+n.locked:'',n.changes?'调整　'+n.changes:''].filter(Boolean).join('\n');
 $('legend').textContent='色块为区域平均 sRGB。亮度列为线性化后相对亮度的 P10 / P50 / P90（0–100）。变化按每像素最大 RGB 通道差 > '+r.tolerance+' / 255 统计。差异图仅用于定位。锚点由制作者标记，右、下为正方向。数值不能替代实际画面和工程验收。';
 function button(root,name,active,fn){
   const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(active));b.onclick=fn;root.append(b)
@@ -126,6 +146,26 @@ function table(){
   $('anchors').hidden=!p.anchors.length;$('points').replaceChildren();
   p.anchors.forEach(a=>{let tr=$('points').insertRow();cell(tr,a.name);[a.dx,a.dy,a.px].forEach(v=>cell(tr,v.toFixed(2)))});
 }
+function showLighting(pair){
+  const frame=pair.right===1?'A':'B',buttons=$('lightViews');
+  buttons.replaceChildren();
+  function select(i){
+    const entry=r.lightViews[i];
+    $('lightPass').src=data.diagnostics[i];
+    $('passName').textContent=entry.label+' · '+entry.file;
+    for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.textContent===entry.label))
+  }
+  const views=r.lightViews||[],first=views.findIndex(entry=>entry.frame===frame);
+  $('lightReview').hidden=first<0;
+  if(first<0)return;
+  views.forEach((entry,i)=>{
+    if(entry.frame===frame)button(buttons,entry.label,i===first,()=>select(i))
+  });
+  $('lightTitle').textContent='灯光专项检查 · '+labels[pair.right];
+  $('lightFinal').src=data.frames[pair.right];
+  $('finalName').textContent=frame+' 成片 · '+r.files[pair.right];
+  select(first)
+}
 function showChecks(pair){
   const root=$('findings'),frame=pair.right===1?'A':'B';
   root.replaceChildren();
@@ -154,9 +194,9 @@ function draw(){
   $('top').src=data.frames[p.left];$('base').src=data.frames[p.right];if(data.mask)$('mask').src=data.mask;
   $('left').textContent=labels[p.left]+'　'+r.files[p.left];$('right').textContent=labels[p.right]+'　'+r.files[p.right];
   const v=p.protected;
-  $('summary').textContent=which===0?'参考与还原版　':
+  $('summary').textContent=which===0?(r.baseline?'旧版与修订版　':'参考与还原版　'):
     v?'保护区超阈值 '+v.changed.toLocaleString()+' / '+v.pixels.toLocaleString()+' 像素，最大通道差 '+v.max+'。允许区内超阈值 '+p.allowed.changed.toLocaleString()+' 像素。'+(v.changed?'请复核变化最大处 ('+v.peakXY.join(', ')+')。':'仍需检查对象与属性。'):'未提供遮罩，保护区未验证。';
-  showChecks(p);tools();table();view()
+  showLighting(p);showChecks(p);tools();table();view()
 }
 function move(e){
   if(mode!=='分屏'&&mode!=='叠加')return;

@@ -1,6 +1,6 @@
 # Blender UE Scene
 
-一个面向环境美术的中文 Codex Skill。可以只在 Blender 里制作模型、材质或成图，也可以按项目需要接入 Substance 3D Designer、Substance 3D Painter 和 Unreal Engine 5。
+一个面向环境与灯光美术的中文 Codex Skill。可以只在 Blender 里制作模型、材质或成图，也可以按项目需要接入 Substance 3D Designer、Substance 3D Painter 和 Unreal Engine 5。
 
 ## 安装
 
@@ -17,6 +17,14 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 打开新的 Codex 会话，输入 `$blender-ue-scene` 并说明需要的交付物。首次试用可以先做一次只读评审。
 
 > $blender-ue-scene 只分析这张参考图。按构图、资产、材质和灯光列出制作顺序与验收重点，先不修改工程。
+
+## 灯光美术工作流
+
+场景成图从[光影构图与色彩脚本](references/lighting-ck.md)开始。白模阶段先看光从哪里来、阴影如何切分画面、观众先看哪里。用代表件校准材质受光，铺场后独立精修灯光、空气透视与色彩。最后回到目标渲染器复验。
+
+> $blender-ue-scene 只改灯光，保留模型、材质、相机和曝光。让傍晚的暖光穿过桥栏，视线先落在桥中段。入口保留冷暗层次，水面反光不要抢焦点。用同机位旧版和新版复查，附仅主光和关闭主光的诊断图。
+
+有实渲图时，[离线对照工具](references/ck-compare.md)支持在旧版与新版间拖动分界线，查看灰度小图，切换白模、光照、反射等诊断图与成片对照。按任务选取证据。只要求成图时无需额外交付检查图，只要方案时不修改工程。
 
 ## 制作示例
 
@@ -57,6 +65,6 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 | [sd_render.py](scripts/sd_render.py) | 从已发布的 `.sbsar` 按图、预设与参数导出贴图 | Python 3.11+ 和 Designer 的 `sbsrender` |
 | [sp_texture.py](scripts/sp_texture.py) | 新建单材质集、非 UDIM 的 Painter 工程，烘焙网格贴图并分层导出 | Python 3.11+、带 UV 的网格和专用的空闲 Painter 本机会话 |
 | [blender_pbr.py](scripts/blender_pbr.py) | 读取贴图清单，组装可编辑材质并打包到新的 `.blend` | Blender 后台进程及其内置 Python，法线使用 OpenGL 约定 |
-| [ck_compare.py](scripts/ck_compare.py) | 从同尺寸审阅图生成可离线打开的 HTML 与 JSON 指标 | Python 3、Pillow 和 NumPy |
+| [ck_compare.py](scripts/ck_compare.py) | 同机位对照、灯光专项检查和区域返修记录，输出离线 HTML 与 JSON 指标 | Python 3、Pillow 和 NumPy |
 
 运行 Painter 脚本前按[本机执行说明](references/substance-materials.md)检查空闲会话和端口归属，完成后关闭本次启用的脚本接口。离线审阅报告内嵌输入图，分享前请确认素材的公开范围。

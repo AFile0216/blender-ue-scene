@@ -3,11 +3,17 @@ import argparse
 import base64
 from io import BytesIO
 import json
+import sys
 from math import dist
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageCms
+
+try:
+    import ck_opencv
+except Exception:
+    ck_opencv = None
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "ck-review.html"
 s = np.arange(256, dtype=np.float32) / 255
@@ -196,6 +202,12 @@ def build(args):
         print(f"Protected pixels above tolerance: {p['changed']}/{p['pixels']}. Review before approval.")
     elif args.variant:
         print("No mask: protected area not verified.")
+    if ck_opencv is not None:
+        try:
+            labels = ["Baseline" if getattr(args, "baseline", False) else "Ref", "A"] + (["B"] if args.variant else [])
+            ck_opencv.run(frames, labels, notes, args.out)
+        except Exception as ex:  # Diagnostics must never break the original comparison.
+            print(f"OpenCV diagnostics skipped: {ex}", file=sys.stderr)
 
 
 if __name__ == "__main__":

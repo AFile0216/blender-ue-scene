@@ -63,6 +63,6 @@ git clone https://github.com/AFile0216/blender-ue-scene.git $target
 | [sd_render.py](scripts/sd_render.py) | 从已发布的 `.sbsar` 按图、预设与参数导出贴图 | Python 3.11+ 和 Designer 的 `sbsrender` |
 | [sp_texture.py](scripts/sp_texture.py) | 新建单材质集、非 UDIM 的 Painter 工程，烘焙网格贴图并分层导出 | Python 3.11+、带 UV 的网格和专用的空闲 Painter 本机会话 |
 | [blender_pbr.py](scripts/blender_pbr.py) | 读取贴图清单，组装可编辑材质并打包到新的 `.blend` | Blender 后台进程及其内置 Python，法线使用 OpenGL 约定 |
-| [ck_compare.py](scripts/ck_compare.py) | 同机位对照、灯光专项检查和区域返修记录，输出离线 HTML 与 JSON 指标 | Python 3、Pillow 和 NumPy |
+| [ck_compare.py](scripts/ck_compare.py) | 同机位对照、灯光专项检查和区域返修记录，输出离线 HTML 与 JSON 指标 | Python 3、Pillow 和 NumPy；可选 OpenCV（`opencv-python-headless`），用于剪影叠加与 Lab 明暗/冷暖诊断 |
 
 运行 Painter 脚本前按[本机执行说明](references/substance-materials.md)检查空闲会话和端口归属，完成后关闭本次启用的脚本接口。离线审阅报告内嵌输入图，分享前请确认素材的公开范围。
